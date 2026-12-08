@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="index,follow">
+<title>ساخت کلید و CSR سامانه مودیان | زمانی</title>
+<meta name="description" content="ساخت کلید خصوصی، کلید عمومی و CSR برای دریافت شناسه یکتای حافظه مالیاتی سامانه مودیان، داخل مرورگر و بدون ارسال به سرور.">
+<style>
+  @font-face { font-family:"Peyda"; src:url("/fonts/PeydaWeb-Regular.woff2") format("woff2"); font-weight:400; font-display:swap; }
+  @font-face { font-family:"Peyda"; src:url("/fonts/PeydaWeb-Bold.woff2") format("woff2"); font-weight:700; font-display:swap; }
+  :root { --brand:#0f4c81; --line:#d8dee6; --bg:#f6f8fb; --err:#b42318; --ok:#067647; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:#1d2939; font-family:Peyda, Vazirmatn, Tahoma, sans-serif; line-height:1.8; }
+  main { max-width:760px; margin:24px auto; padding:0 16px; }
+  h1 { font-size:1.35rem; margin:0 0 4px; color:var(--brand); }
+  .sub { margin:0 0 20px; color:#475467; font-size:.95rem; }
+  form, .out { background:#fff; border:1px solid var(--line); border-radius:12px; padding:20px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:14px 16px; }
+  .full { grid-column:1 / -1; }
+  label { display:block; font-size:.9rem; margin-bottom:4px; color:#344054; }
+  input, select { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  input.ltr { direction:ltr; text-align:left; }
+  .seg { display:flex; gap:8px; }
+  .seg label { flex:1; border:1px solid var(--line); border-radius:8px; padding:8px; text-align:center; cursor:pointer; margin:0; }
+  .seg input { display:none; }
+  .seg input:checked + span { color:var(--brand); font-weight:700; }
+  .seg label:has(input:checked) { border-color:var(--brand); background:#eef4fb; }
+  button { font:inherit; border:0; border-radius:8px; padding:10px 18px; cursor:pointer; }
+  .primary { background:var(--brand); color:#fff; }
+  .primary:disabled { opacity:.6; cursor:wait; }
+  .ghost { background:#eef2f6; color:#1d2939; }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .msg { margin-top:12px; font-size:.92rem; }
+  .msg.err { color:var(--err); }
+  .out { margin-top:16px; display:none; }
+  .out h2 { font-size:1.05rem; margin:0 0 8px; }
+  .subj { direction:ltr; text-align:left; font-family:Consolas, monospace; font-size:.82rem; background:#f2f4f7; padding:10px; border-radius:8px; word-break:break-all; unicode-bidi:plaintext; }
+  .hide { display:none; }
+  @media (max-width:600px) { .grid { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>ساخت کلید و CSR سامانه مودیان</h1>
+  <p class="sub">کلید در همین مرورگر ساخته می‌شود و به هیچ سروری ارسال نمی‌شود.</p>
+
+  <form id="f" autocomplete="off" novalidate>
+    <div class="grid">
+      <div class="full">
+        <label>نوع شخص</label>
+        <div class="seg">
+          <label><input type="radio" name="kind" value="natural" checked><span>حقیقی</span></label>
+          <label><input type="radio" name="kind" value="legal"><span>حقوقی</span></label>
+        </div>
+      </div>
+      <div>
+        <label for="cn">نام لاتین</label>
+        <input id="cn" class="ltr" placeholder="Name Family" spellcheck="false">
+      </div>
+      <div>
+        <label for="serial" id="serialLbl">کد ملی</label>
+        <input id="serial" class="ltr" inputmode="numeric" maxlength="11" spellcheck="false">
+      </div>
+      <div class="full">
+        <label for="ou">عنوان واحد صنفی / فعالیت</label>
+        <input id="ou">
+      </div>
+      <div>
+        <label for="email">ایمیل</label>
+        <input id="email" class="ltr" type="email" spellcheck="false">
+      </div>
+      <div>
+        <label for="title">سمت</label>
+        <input id="title">
+      </div>
+      <div>
+        <label for="st">استان</label>
+        <input id="st">
+      </div>
+      <div>
+        <label for="l">شهر</label>
+        <input id="l">
+      </div>
+    </div>
+    <div class="actions">
+      <button type="submit" class="primary" id="go">ساخت کلیدها</button>
+    </div>
+    <div class="msg" id="msg" role="status"></div>
+  </form>
+
+  <section class="out" id="out">
+    <h2>کلیدها آماده است</h2>
+    <div class="subj" id="subj"></div>
+    <div class="actions">
+      <button type="button" class="primary" data-dl="zip">دریافت هر سه (ZIP)</button>
+      <button type="button" class="ghost" data-dl="CSR.txt">CSR.txt</button>
+      <button type="button" class="ghost" data-dl="Public.txt">Public.txt</button>
+      <button type="button" class="ghost" data-dl="Private.txt">Private.txt</button>
+      <button type="button" class="ghost" id="wipe">پاک کردن</button>
+    </div>
+    <p class="msg">کلید خصوصی (Private.txt) را نزد خود نگه دارید و برای کسی نفرستید. در کارپوشه فقط Public.txt بارگذاری می‌شود.</p>
+  </section>
+</main>
+
+<script>
+"use strict";
+(() => {
+  // ---------- DER ----------
+  const cat = (...a) => { const n = a.reduce((s, x) => s + x.length, 0), r = new Uint8Array(n); let o = 0; for (const x of a) { r.set(x, o); o += x.length; } return r; };
+  const len = n => { if (n < 128) return Uint8Array.of(n); const b = []; while (n > 0) { b.unshift(n & 255); n = Math.floor(n / 256); } return Uint8Array.of(0x80 | b.length, ...b); };
+  const tlv = (t, v) => cat(Uint8Array.of(t), len(v.length), v);
+  const seq = (...a) => tlv(0x30, cat(...a));
+  const set = (...a) => tlv(0x31, cat(...a));
+  const oid = s => { const p = s.split('.').map(Number), b = [40 * p[0] + p[1]];
+    for (const v0 of p.slice(2)) { let v = v0; const t = [v & 127]; v = Math.floor(v / 128); while (v > 0) { t.unshift((v & 127) | 128); v = Math.floor(v / 128); } b.push(...t); }
+    return tlv(0x06, Uint8Array.from(b)); };
+  const utf8 = s => tlv(0x0C, new TextEncoder().encode(s));
+  const printable = s => tlv(0x13, new TextEncoder().encode(s));
+  const ia5 = s => tlv(0x16, new TextEncoder().encode(s));
+  const NULL = Uint8Array.of(5, 0);
+
+  const OID = { C:'2.5.4.6', O:'2.5.4.10', OU:'2.5.4.11', CN:'2.5.4.3', emailAddress:'1.2.840.113549.1.9.1',
+    serialNumber:'2.5.4.5', ST:'2.5.4.8', title:'2.5.4.12', L:'2.5.4.7' };
+  const ENC = { C:printable, serialNumber:printable, emailAddress:ia5 };
+
+  // ---------- PEM / ZIP ----------
+  const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const pem = (label, der) => { const b = b64(der).match(/.{1,64}/g).join('\r\n'); return `-----BEGIN ${label}-----\r\n${b}\r\n-----END ${label}-----\r\n`; };
+  const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  const crc32 = u => { let c = 0xFFFFFFFF; for (const b of u) c = CRC[(c ^ b) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+  const le = (n, w) => { const r = new Uint8Array(w); for (let i = 0; i < w; i++) r[i] = (n >>> (8 * i)) & 255; return r; };
+  function zip(files) { // store-only
+    const d = new Date(), time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+      date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    const locals = [], centrals = []; let off = 0;
+    for (const [name, data] of files) {
+      const nm = new TextEncoder().encode(name), crc = crc32(data);
+      const common = cat(le(20, 2), le(0, 2), le(0, 2), le(time, 2), le(date, 2), le(crc, 4), le(data.length, 4), le(data.length, 4), le(nm.length, 2), le(0, 2));
+      const local = cat(le(0x04034b50, 4), common, nm, data);
+      centrals.push(cat(le(0x02014b50, 4), le(20, 2), common, le(0, 2), le(0, 2), le(0, 2), le(0, 4), le(off, 4), nm));
+      locals.push(local); off += local.length;
+    }
+    const cd = cat(...centrals);
+    return cat(...locals, cd, le(0x06054b50, 4), le(0, 2), le(0, 2), le(files.length, 2), le(files.length, 2), le(cd.length, 4), le(off, 4), le(0, 2));
+  }
+
+  // ---------- input ----------
+  const $ = id => document.getElementById(id);
+  const fa2en = s => s.replace(/[۰-۹]/g, c => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+  const clean = s => (s || '').replace(/\s+/g, ' ').trim();
+  const kind = () => document.querySelector('input[name=kind]:checked').value;
+
+  document.querySelectorAll('input[name=kind]').forEach(r => r.addEventListener('change', () => {
+    $('serialLbl').textContent = kind() === 'natural' ? 'کد ملی' : 'شناسه ملی';
+  }));
+
+  function readSubject() {
+    const k = kind();
+    let cn = clean($('cn').value);
+    const serial = fa2en(clean($('serial').value)), ou = clean($('ou').value), email = clean($('email').value),
+      title = clean($('title').value), st = clean($('st').value), l = clean($('l').value);
+    if (k === 'legal' && cn && !cn.endsWith('[Stamp]')) cn += ' [Stamp]';
+    if (!cn || !/^[A-Za-z0-9 .\-\[\]&()']+$/.test(cn)) throw 'نام را با حروف لاتین وارد کنید';
+    const need = k === 'natural' ? 10 : 11;
+    if (!new RegExp(`^\\d{${need}}$`).test(serial)) throw (k === 'natural' ? 'کد ملی باید ۱۰ رقم باشد' : 'شناسه ملی باید ۱۱ رقم باشد');
+    if (email && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) throw 'ایمیل نامعتبر است';
+    if (k === 'natural' && (!ou || !email || !title || !st || !l)) throw 'برای شخص حقیقی همه فیلدها لازم است';
+    const a = [['C', 'IR'], ['O', 'Non-Governmental']];
+    if (ou) a.push(['OU', ou]);
+    a.push(['CN', cn]);
+    if (email) a.push(['emailAddress', email]);
+    a.push(['serialNumber', serial]);
+    if (st) a.push(['ST', st]);
+    if (title) a.push(['title', title]);
+    if (l) a.push(['L', l]);
+    return a;
+  }
+
+  // ---------- generate ----------
+  let files = null;
+  async function build(attrs) {
+    const kp = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: Uint8Array.of(1, 0, 1), hash: 'SHA-256' }, true, ['sign', 'verify']);
+    const spki = new Uint8Array(await crypto.subtle.exportKey('spki', kp.publicKey));
+    const pkcs8 = new Uint8Array(await crypto.subtle.exportKey('pkcs8', kp.privateKey));
+    const name = seq(...attrs.map(([k, v]) => set(seq(oid(OID[k]), (ENC[k] || utf8)(v)))));
+    const exts = seq(
+      seq(oid('2.5.29.19'), tlv(0x04, seq())),                               // basicConstraints CA:FALSE
+      seq(oid('2.5.29.15'), tlv(0x04, Uint8Array.of(0x03, 0x02, 0x06, 0xC0))) // keyUsage digitalSignature, nonRepudiation
+    );
+    const attrsBlock = tlv(0xA0, seq(oid('1.2.840.113549.1.9.14'), set(exts)));
+    const cri = seq(tlv(0x02, Uint8Array.of(0)), name, spki, attrsBlock);
+    const sig = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', kp.privateKey, cri));
+    const csr = seq(cri, seq(oid('1.2.840.113549.1.1.11'), NULL), tlv(0x03, cat(Uint8Array.of(0), sig)));
+    const enc = s => new TextEncoder().encode(s);
+    return new Map([
+      ['CSR.txt', enc(pem('CERTIFICATE REQUEST', csr))],
+      ['Private.txt', enc(pem('PRIVATE KEY', pkcs8))],
+      ['Public.txt', enc(pem('PUBLIC KEY', spki))],
+    ]);
+  }
+
+  function save(name, data, type) {
+    const url = URL.createObjectURL(new Blob([data], { type }));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = $('msg'); msg.className = 'msg'; msg.textContent = '';
+    let attrs;
+    try { attrs = readSubject(); } catch (err) { msg.className = 'msg err'; msg.textContent = String(err); return; }
+    if (!window.crypto || !crypto.subtle) { msg.className = 'msg err'; msg.textContent = 'این مرورگر ساخت کلید را پشتیبانی نمی‌کند؛ صفحه را با https یا از روی فایل باز کنید.'; return; }
+    $('go').disabled = true; msg.textContent = 'در حال ساخت کلید...';
+    try {
+      files = await build(attrs);
+      $('subj').textContent = attrs.map(([k, v]) => `${k}=${v}`).join(', ');
+      $('out').style.display = 'block'; msg.textContent = '';
+    } catch (err) {
+      msg.className = 'msg err'; msg.textContent = 'ساخت کلید ناموفق بود: ' + (err && err.message ? err.message : err);
+    } finally { $('go').disabled = false; }
+  });
+
+  document.querySelectorAll('[data-dl]').forEach(b => b.addEventListener('click', () => {
+    if (!files) return;
+    const n = b.dataset.dl;
+    if (n === 'zip') save('moadian-keys.zip', zip([...files]), 'application/zip');
+    else save(n, files.get(n), 'text/plain');
+  }));
+
+  $('wipe').addEventListener('click', () => {
+    if (files) for (const v of files.values()) v.fill(0);
+    files = null; $('out').style.display = 'none'; $('subj').textContent = '';
+  });
+})();
+</script>
+</body>
+</html>
