@@ -65,14 +65,14 @@
         <input id="serial" class="ltr" inputmode="numeric" maxlength="11" spellcheck="false">
       </div>
       <div class="full">
-        <label for="ou">عنوان واحد صنفی / فعالیت</label>
+        <label for="ou" id="ouLbl">عنوان واحد صنفی / فعالیت</label>
         <input id="ou">
       </div>
       <div>
         <label for="email">ایمیل</label>
         <input id="email" class="ltr" type="email" spellcheck="false">
       </div>
-      <div>
+      <div id="titleBox">
         <label for="title">سمت</label>
         <input id="title">
       </div>
@@ -154,14 +154,17 @@
   const kind = () => document.querySelector('input[name=kind]:checked').value;
 
   document.querySelectorAll('input[name=kind]').forEach(r => r.addEventListener('change', () => {
-    $('serialLbl').textContent = kind() === 'natural' ? 'کد ملی' : 'شناسه ملی';
+    const nat = kind() === 'natural';
+    $('serialLbl').textContent = nat ? 'کد ملی' : 'شناسه ملی';
+    $('ouLbl').textContent = nat ? 'عنوان واحد صنفی / فعالیت' : 'عنوان شرکت (مطابق آگهی تاسیس)';
+    $('titleBox').hidden = !nat;
   }));
 
   function readSubject() {
     const k = kind();
     let cn = clean($('cn').value);
     const serial = fa2en(clean($('serial').value)), ou = clean($('ou').value), email = clean($('email').value),
-      title = clean($('title').value), st = clean($('st').value), l = clean($('l').value);
+      title = k === 'legal' ? '' : clean($('title').value), st = clean($('st').value), l = clean($('l').value);
     if (k === 'legal' && cn && !cn.endsWith('[Stamp]')) cn += ' [Stamp]';
     if (!cn || !/^[A-Za-z0-9 .\-\[\]&()']+$/.test(cn)) throw 'نام را با حروف لاتین وارد کنید';
     const need = k === 'natural' ? 10 : 11;
