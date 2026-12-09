@@ -7,7 +7,70 @@
 							y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
 						})(window, document, "clarity", "script", clarityProjectId);
 					}
-				})();</script><link rel="stylesheet" href="/_astro/fa-subset.BlWo2pc4.css"><style>.astro-route-announcer{clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;width:1px;height:1px;position:absolute;top:0;left:0;overflow:hidden}.prose-fa{--fa-color:#2f3859;color:var(--fa-color);line-height:1.9}.prose-fa p{margin:0 0 1rem}.prose :is(li,p),.prose-fa li,.prose-fa p{text-align:justify}.prose-fa :is(h1,h2,h3,h4,h5,h6){color:var(--fa-color);margin:2rem 0 1rem;font-weight:800;line-height:1.4}.prose-fa h1{font-size:clamp(1.6rem,2.8vw,2.2rem)}.prose-fa h2{font-size:clamp(1.3rem,2.2vw,1.7rem)}.prose-fa h3{font-size:clamp(1.15rem,1.9vw,1.35rem)}:is(.prose,.prose-fa) :is(ol,ul){margin:0 0 1rem;padding-right:1.25rem}.prose ul,.prose-fa ul{list-style:outside}.prose ol,.prose-fa ol{list-style:decimal}:is(.prose,.prose-fa) li::marker{color:#c49344}.prose-fa li{margin-bottom:.5rem}.prose-fa hr{border-color:#e5e7eb;margin:2rem 0}.prose-fa strong{font-weight:800}.prose-fa>:first-child{margin-top:0!important}.consult-sheet-panel[data-astro-cid-2y5psrks]{max-height:calc(100dvh - 2rem);animation:.22s ease-out consult-sheet-up}@keyframes consult-sheet-up{0%{opacity:0;transform:translateY(2rem)}to{opacity:1;transform:none}}
+				})();</script><script>
+					// رویداد و برچسبِ Clarity برای قیف و فیلترِ ضبط ها (۱۴۰۵/۰۹/۱۸).
+					// ztTrack(نامِ رویداد، {برچسب: مقدار}) — اگر Clarity نیامد، بی صدا هیچ کاری نمی کند.
+					if (!window.ztTrack) {
+						window.ztTrack = function (name, tags) {
+							try {
+								if (!window.clarity) return;
+								if (tags) for (var k in tags) if (tags[k] != null && tags[k] !== "") window.clarity("set", k, String(tags[k]).slice(0, 80));
+								if (name) window.clarity("event", name);
+							} catch (e) {}
+						};
+						var pageType = function (p) {
+							if (p === "/") return "home";
+							if (/^\/articles\/other-tax2\/\d+$/.test(p)) return "intacode-code";
+							if (/^\/intacode\//.test(p)) return "intacode-guide";
+							if (/^\/(articles\/other-tax2|search_intacode|articles\/other-tax\/جدول-اینتاکد)$/.test(p)) return "intacode-list";
+							if (p === "/search_isic") return "isic-search";
+							if (/^\/search_/.test(p) || p === "/tax-rules" || p === "/tax-faq") return "search-tool";
+							if (/-calculator$/.test(p)) return "calculator";
+							if (p === "/تشکیل-پرونده-مالیاتی" || p === "/پلمب-دفاتر-قانونی" || p === "/نرم-افزار-حسابداری") return "service-form";
+							if (/^\/(products|software)(\/|$)/.test(p)) return "product";
+							if (/^\/shop\//.test(p)) return "shop";
+							if (/^\/(articles|blog)(\/|$)/.test(p)) return "article";
+							return "other";
+						};
+						var st = { started: false, searched: false, timer: 0 };
+						var onPage = function () {
+							var p = decodeURI(location.pathname).replace(/\/$/, "") || "/";
+							var m = p.match(/^\/articles\/other-tax2\/(\d+)$/);
+							st.started = false; st.searched = false;
+							window.ztTrack(null, { page_type: pageType(p), intacode: m ? m[1] : "" });
+						};
+						// ClientRouter این رویداد را هم در بارِ اول و هم پس از هر جابه جایی می فرستد
+						document.addEventListener("astro:page-load", onPage);
+						// شروع و ارسالِ هر فرمِ صفحه (جز برگهٔ مشاوره که رویدادِ خودش را دارد)
+						document.addEventListener("focusin", function (e) {
+							var f = e.target.closest && e.target.closest("form");
+							if (!f || st.started || f.closest("[data-consult-sheet]") || e.target.type === "search") return;
+							st.started = true;
+							window.ztTrack("form_start", { form: (decodeURI(location.pathname).replace(/\/$/, "") || "/") });
+						});
+						document.addEventListener("submit", function (e) {
+							if (e.target.closest && e.target.closest("[data-consult-sheet]")) return;
+							window.ztTrack("form_submit", { form: (decodeURI(location.pathname).replace(/\/$/, "") || "/") });
+						}, true);
+						// جست وجو در ابزارها: یک رویداد در هر صفحه + آخرین عبارت
+						document.addEventListener("input", function (e) {
+							var t = e.target;
+							if (!t || !t.matches || !t.matches('input[type=search], [data-q], main input[type=text][placeholder*="جستجو"], main input[placeholder*="جست"]')) return;
+							clearTimeout(st.timer);
+							st.timer = setTimeout(function () {
+								var q = (t.value || "").trim();
+								if (q.length < 2) return;
+								window.ztTrack(st.searched ? null : "search", { search_q: q });
+								st.searched = true;
+							}, 1500);
+						});
+						// کلیکِ تلگرام (گفت وگوی مستقیم، جدا از خریدِ مشاوره)
+						document.addEventListener("click", function (e) {
+							var a = e.target.closest && e.target.closest('a[href*="t.me/"]');
+							if (a && !a.hasAttribute("data-nav-consult")) window.ztTrack("telegram_click");
+						});
+					}
+				</script><link rel="stylesheet" href="/_astro/fa-subset.BlWo2pc4.css"><style>.astro-route-announcer{clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;width:1px;height:1px;position:absolute;top:0;left:0;overflow:hidden}.prose-fa{--fa-color:#2f3859;color:var(--fa-color);line-height:1.9}.prose-fa p{margin:0 0 1rem}.prose :is(li,p),.prose-fa li,.prose-fa p{text-align:justify}.prose-fa :is(h1,h2,h3,h4,h5,h6){color:var(--fa-color);margin:2rem 0 1rem;font-weight:800;line-height:1.4}.prose-fa h1{font-size:clamp(1.6rem,2.8vw,2.2rem)}.prose-fa h2{font-size:clamp(1.3rem,2.2vw,1.7rem)}.prose-fa h3{font-size:clamp(1.15rem,1.9vw,1.35rem)}:is(.prose,.prose-fa) :is(ol,ul){margin:0 0 1rem;padding-right:1.25rem}.prose ul,.prose-fa ul{list-style:outside}.prose ol,.prose-fa ol{list-style:decimal}:is(.prose,.prose-fa) li::marker{color:#c49344}.prose-fa li{margin-bottom:.5rem}.prose-fa hr{border-color:#e5e7eb;margin:2rem 0}.prose-fa strong{font-weight:800}.prose-fa>:first-child{margin-top:0!important}.consult-sheet-panel[data-astro-cid-2y5psrks]{max-height:calc(100dvh - 2rem);animation:.22s ease-out consult-sheet-up}@keyframes consult-sheet-up{0%{opacity:0;transform:translateY(2rem)}to{opacity:1;transform:none}}
 </style><script type="module" src="/_astro/page.Bx2KSkeL.js"></script></head> <body class="bg-[#FAFAFC] font-peyda min-h-screen flex flex-col pb-24 md:pb-0"> <!-- نوار اطلاعات --><div class="hidden md:block bg-[#172778] text-white/90 text-[12.5px] print:hidden" dir="rtl"> <div class="container mx-auto max-w-7xl px-6 py-2 flex items-center justify-between"> <div class="flex items-center gap-6"> <a href="tel:+989109124071" class="flex items-center gap-1.5 hover:text-white"> <svg class="w-4 h-4 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"></path></svg>
 تماس: <span class="tabular-nums">۰۹۱۰۹۱۲۴۰۷۱</span> </a> <span class="flex items-center gap-1.5"> <svg class="w-4 h-4 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>
 دفتر تهران: طرشت
@@ -208,8 +271,11 @@ VAT
             form.hidden = n !== 2;
             panel.scrollTop = 0;
         }
+        function track(name, tags) { try { window.ztTrack && window.ztTrack(name, tags); } catch (e) {} }
         function open(product, source) {
             sheet.hidden = false;
+            track("consult_open", { consult_from: String(source || sheet.dataset.source).split("/").pop() || "page" });
+            try { window.clarity && window.clarity("upgrade", "consult"); } catch (e) {}
             document.documentElement.style.overflow = "hidden";
             if (product && labels[product]) choose(product, source);
             else { current.source = source || sheet.dataset.source; showStep(1); var f = step1.querySelector("[data-sheet-pick]"); f && f.focus({ preventScroll: true }); }
@@ -231,6 +297,7 @@ VAT
             err.hidden = true;
             showStep(2);
             report(product, current.source);
+            track("consult_pick", { consult_product: product });
             // فوکوس همان لحظهٔ کلیک تا صفحه کلیدِ موبایل باز شود
             form.querySelector("input[name=mobile]").focus({ preventScroll: true });
         }
@@ -271,6 +338,7 @@ VAT
             }
             submitBtn.disabled = true;
             submitLabel.textContent = "در حال اتصال به درگاه…";
+            track("checkout_start", { consult_product: current.product });
             try {
                 var res = await fetch(sheet.dataset.api + "/checkout", {
                     method: "POST",
@@ -285,6 +353,7 @@ VAT
                 err.textContent = "اتصال برقرار نشد. اینترنت را بررسی کنید و دوباره تلاش کنید.";
             }
             err.hidden = false;
+            track("checkout_error");
             submitBtn.disabled = false;
             submitLabel.textContent = submitText;
         }, sig);
