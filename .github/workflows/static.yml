@@ -26,7 +26,7 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deploy1.outputs.page_url || steps.deploy2.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -38,8 +38,18 @@ jobs:
         with:
           # Upload entire repository
           path: "."
+      # deploy-pages گاهی آرتیفکتِ تازه‌آپلودشده را پیدا نمی‌کند («No artifacts named github-pages»،
+      # اجراهای #363، #365–#367، #369). یک بار پس از ۴۵ ثانیه دوباره می‌زنیم (retryِ کران‌دار).
       - name: Deploy to GitHub Pages
-        id: deployment
+        id: deploy1
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - name: Wait before retry
+        if: steps.deploy1.outcome == 'failure'
+        run: sleep 45
+      - name: Deploy to GitHub Pages (retry)
+        id: deploy2
+        if: steps.deploy1.outcome == 'failure'
         uses: actions/deploy-pages@v5
 
       # اگر انتشار شکست بخورد، پیام به گروهِ لاگِ تلگرام می رود (۱۴۰۵/۰۹/۱۷-۱۸ یک روز بی صدا افتاد).
