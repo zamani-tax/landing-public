@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src 'self' https://zamani.tax; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://zamani.tax/moadian-csr">
 <title>ساخت کلید و CSR سامانه مودیان | زمانی</title>
 <meta name="description" content="ساخت کلید خصوصی، کلید عمومی و CSR برای دریافت شناسه یکتای حافظه مالیاتی سامانه مودیان، داخل مرورگر و بدون ارسال به سرور.">
 <style>
@@ -39,6 +39,9 @@
   .out h2 { font-size:1.05rem; margin:0 0 8px; }
   .subj { direction:ltr; text-align:left; font-family:Consolas, monospace; font-size:.82rem; background:#f2f4f7; padding:10px; border-radius:8px; word-break:break-all; unicode-bidi:plaintext; }
   .hide { display:none; }
+  .embed body { background:transparent; }
+  .embed main { margin:0 auto; padding:0; }
+  .embed h1, .embed .sub { display:none; }
   @media (max-width:600px) { .grid { grid-template-columns:1fr; } }
 </style>
 </head>
@@ -107,6 +110,14 @@
 
 <script>
 "use strict";
+// داخل /moadian-csr در iframe ایزوله نمایش داده می شود؛ فقط ارتفاع به صفحه مادر گفته می شود.
+if (location.hash === '#embed' && window.parent !== window) {
+  document.documentElement.classList.add('embed');
+  const main = document.querySelector('main');
+  const tell = () => window.parent.postMessage({ csrHeight: main.getBoundingClientRect().height + 4 }, '*');
+  new ResizeObserver(tell).observe(main);
+  window.addEventListener('message', e => { if (e.source === window.parent && e.data === 'csr-height') tell(); });
+}
 (() => {
   // ---------- DER ----------
   const cat = (...a) => { const n = a.reduce((s, x) => s + x.length, 0), r = new Uint8Array(n); let o = 0; for (const x of a) { r.set(x, o); o += x.length; } return r; };
